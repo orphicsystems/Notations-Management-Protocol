@@ -44,7 +44,7 @@ Run `pnpm verify` for typecheck, lint/format, core tests, workerd tests, isolati
 - Four browser tests pass: three synthetic desktop/mobile workflows and one virtual-authenticator enrollment/login, consent, CSV upload and metric read against local Wrangler D1/R2. These do not establish a live Cloudflare deployment or staff Access qualification.
 - Screenshots: `docs/screenshots/portal-desktop.png`, `portal-mobile.png`, `console-release.png`, `portal-local-d1.png`.
 - Secret tests verify encrypted-object ciphertext and selected database captures. Full queue/log/token-residue coverage still requires those subsystems.
-- CI definitions are included; local success must not be described as a successful hosted CI run until GitHub confirms it.
+- The first [GitHub Actions run](https://github.com/atomtrapping/Notations-Management-Systems/actions/runs/37837512874) failed both jobs before any step executed; no job logs were available. The cause is not yet confirmed. Hosted CI is not verified, despite passing local checks.
 - `pnpm readiness:check` must currently fail with the remaining requirements. No deployment was performed.
 
 ## Material limitations
