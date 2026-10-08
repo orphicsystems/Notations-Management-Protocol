@@ -1,7 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { policy } from '../packages/schema/src/index';
+import { mcpFlagDefaults } from '../packages/schema/src/enums';
 import { CHANNEL_ADAPTERS } from '../packages/approvals/src/index';
 const checks = [
+  ...Object.entries(mcpFlagDefaults).map(([key, value]) => ({
+    check: key + '_default_off',
+    pass: value === false,
+  })),
   { check: 'model_mode_off', pass: policy.modelMode === 'off' },
   { check: 'sending_disabled', pass: CHANNEL_ADAPTERS.size === 0 },
   { check: 'standing_permissions_disabled', pass: !policy.standingPermissionsEnabled },

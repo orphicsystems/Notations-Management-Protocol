@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copy } from '../packages/ui/src/copy/en';
 import { lintCopy } from '../packages/copy-lint/src/index';
+import { registry } from '../packages/tools/src/registry';
 import { definitionSchema } from '../packages/metrics/src/index';
 export function checkSecretText(text: string) {
   return (
@@ -22,7 +23,9 @@ function allStrings(o: unknown): string[] {
 }
 const mode = process.argv[2];
 if (mode === 'copy') {
-  const findings = allStrings(copy).flatMap((s) => lintCopy(s));
+  const findings = [...allStrings(copy), ...registry.map((tool) => tool.description)].flatMap((s) =>
+    lintCopy(s),
+  );
   if (findings.length) throw new Error(JSON.stringify(findings));
   console.log('Copy catalog passed.');
 } else if (mode === 'metrics') {

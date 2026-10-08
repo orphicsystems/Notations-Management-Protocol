@@ -8,6 +8,15 @@
     "BRAND": "hushline",
     "ENVIRONMENT": "staging",
   },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "class_name": "RateLimiter",
+        "script_name": "hushline-jobs-REPLACE_AT_PROVISIONING",
+      },
+    ],
+  },
   "d1_databases": [
     {
       "binding": "CONTROL_DB",

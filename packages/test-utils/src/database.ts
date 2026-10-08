@@ -1,5 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { syntheticRateLimiter } from './rate-limiter';
 import { resolve } from 'node:path';
 import { importKey, generateWrappedDek } from '../../vault/src/index';
 import type { Env, VerifiedSession } from '../../tenant-db/src/index';
@@ -30,7 +31,10 @@ class Statement {
 }
 export function database(target: string) {
   const sql = new DatabaseSync(':memory:');
-  sql.exec(readFileSync(resolve('infra/migrations/' + target + '/0001_init.sql'), 'utf8'));
+  for (const file of readdirSync(resolve('infra/migrations/' + target))
+    .filter((n) => n.endsWith('.sql'))
+    .sort())
+    sql.exec(readFileSync(resolve('infra/migrations/' + target + '/' + file), 'utf8'));
   const adapter = {
     prepare: (s: string) => new Statement(sql, s),
     batch: async (stmts: Statement[]) => {
@@ -53,6 +57,7 @@ export async function fixture() {
     audit = database('audit'),
     a = database('tenant'),
     b = database('tenant');
+  const limiter = syntheticRateLimiter();
   const raw = new Map<string, Uint8Array>();
   const r2 = {
     put: async (k: string, v: Uint8Array) => {
@@ -77,6 +82,7 @@ export async function fixture() {
       TDB_A: a.binding,
       TDB_B: b.binding,
       TENANT_R2: r2,
+      RATE_LIMITER: limiter.binding,
       VAULT_KEK_V1: btoa(String.fromCharCode(...kekBytes)),
       APP_ORIGIN: 'https://app.example.test',
     } as unknown as Env;
@@ -128,6 +134,7 @@ export async function fixture() {
     b: b.sql,
     audit: audit.sql,
     raw,
+    limiter,
     session,
     close: () => {
       for (const db of [control.sql, audit.sql, a.sql, b.sql]) db.close();

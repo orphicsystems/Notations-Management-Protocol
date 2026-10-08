@@ -8,6 +8,8 @@
     "BRAND": "hushline",
     "ENVIRONMENT": "staging",
   },
+  "durable_objects": { "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }] },
+  "migrations": [{ "tag": "tool-limiter-v1", "new_sqlite_classes": ["RateLimiter"] }],
   "d1_databases": [
     {
       "binding": "CONTROL_DB",

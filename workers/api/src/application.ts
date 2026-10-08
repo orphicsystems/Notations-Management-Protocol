@@ -16,8 +16,11 @@ import {
   type VerifiedSession,
 } from '../../../packages/tenant-db/src/index';
 import { ingestCsv, mappingSchema } from '../../../packages/connectors/src/index';
-import { definitions, computeMetric } from '../../../packages/metrics/src/index';
-import { draftInput, type SourceRecord } from '../../../packages/schema/src/index';
+import { readDashboard } from '../../../packages/metrics/src/dashboard';
+import { invokeTool } from '../../../packages/tools/src/index';
+import toolLimits from '../../../packages/schema/limits.json';
+import { usageSummary } from '../../../packages/usage/src/summary';
+import { draftInput } from '../../../packages/schema/src/index';
 import {
   createDraft,
   editDraft,
@@ -25,7 +28,7 @@ import {
   decide,
   release,
 } from '../../../packages/approvals/src/index';
-import { meter, usageState } from '../../../packages/usage/src/index';
+import { meter } from '../../../packages/usage/src/index';
 import { authRoutes } from './auth';
 type Bindings = {
   Bindings: Env;
@@ -84,6 +87,13 @@ export function createApplication(worker: 'api' | 'console') {
   );
   app.get('/health', (c) => c.json({ ok: true, worker, version: '0.1.0' }));
   if (worker === 'api') app.route('/api/auth', authRoutes);
+  app.use(
+    prefix + '/tools/*',
+    bodyLimit({
+      maxSize: toolLimits.requestBytes,
+      onError: (c) => c.json({ ok: false, code: 'INVALID_INPUT', message: 'INVALID_INPUT' }, 413),
+    }),
+  );
   app.use(prefix + '/*', async (c, next) => {
     const session = await authenticate(c.env, c.req.raw);
     if (worker === 'console') {
@@ -119,6 +129,28 @@ export function createApplication(worker: 'api' | 'console') {
       await recordAudit(c.env, ctx, 'tenant_mismatch', null, {}, 'refused');
     if (c.req.method === 'GET') await recordAudit(c.env, ctx, 'data.read', null, {});
     await next();
+  });
+  app.post(prefix + '/tools/:name', async (c) => {
+    const result = await invokeTool(c.get('tenant'), c.req.param('name')!, await c.req.json(), {
+      channel: worker === 'console' ? 'console' : 'http',
+    });
+    if (result.ok) return c.json(result);
+    if (result.retryAfterSeconds) c.header('Retry-After', String(result.retryAfterSeconds));
+    const status =
+      result.code === 'RATE_LIMITED'
+        ? 429
+        : result.code === 'FORBIDDEN_ROLE'
+          ? 403
+          : result.code === 'INTERNAL_ERROR'
+            ? 500
+            : result.code === 'UNAVAILABLE'
+              ? 503
+              : result.code === 'CEILING_REACHED'
+                ? 409
+                : ['UNKNOWN_ID', 'TOOL_NOT_FOUND'].includes(result.code)
+                  ? 404
+                  : 422;
+    return c.json(result, status);
   });
   app.get(prefix + '/session', (c) => {
     const ctx = c.get('tenant');
@@ -218,43 +250,8 @@ export function createApplication(worker: 'api' | 'console') {
     return c.json({ id }, 201);
   });
   app.get(prefix + '/metrics', async (c) => {
-    const ctx = c.get('tenant');
-    authorize(ctx, 'dashboard.read');
-    const store = tenantStore(ctx);
-    const records = await store.sql<SourceRecord>(
-      tsql`SELECT * FROM source_record WHERE tenant_id=? AND is_current=1`,
-      ctx.tenantId,
-    );
-    const connectors = await store.sql<{ tenant_id: string; id: string }>(
-      tsql`SELECT tenant_id,id FROM connector WHERE tenant_id=? AND status='active'`,
-      ctx.tenantId,
-    );
-    const runs = await store.sql<{
-      tenant_id: string;
-      connector_id: string;
-      records_expected: number | null;
-      records_received: number;
-      records_quarantined: number;
-      status: string;
-    }>(tsql`SELECT * FROM sync_run WHERE tenant_id=? ORDER BY finished_at DESC`, ctx.tenantId);
-    const latest = [...new Map([...runs].reverse().map((r) => [r.connector_id, r])).values()];
-    const from = new Date(Date.now() - 30 * 86400000).toISOString(),
-      to = nowIso();
-    const expected = {
-      sources: connectors.length,
-      reporting: latest.filter((r) => r.status === 'ok' || r.status === 'partial').length,
-      records:
-        latest.length && latest.every((r) => r.records_expected !== null)
-          ? latest.reduce((n, r) => n + (r.records_expected ?? 0), 0)
-          : null,
-      quarantined: latest.reduce((n, r) => n + r.records_quarantined, 0),
-    };
-    const values = await Promise.all(
-      definitions.map(
-        async (d) => (await computeMetric(d.id, records, 'CAD', expected, from, to)).envelope,
-      ),
-    );
-    return c.json({ period: { from, to, label: 'Last 30 days' }, metrics: values });
+    authorize(c.get('tenant'), 'dashboard.read');
+    return c.json(await readDashboard(c.get('tenant')));
   });
   app.get(prefix + '/drafts', async (c) => {
     const ctx = c.get('tenant');
@@ -330,14 +327,8 @@ export function createApplication(worker: 'api' | 'console') {
     );
   });
   app.get(prefix + '/usage', async (c) => {
-    const ctx = c.get('tenant');
-    authorize(ctx, 'dashboard.read');
-    const total = await controlStore(c.env).first<{ used: number }>(
-      'SELECT COALESCE(SUM(credits),0) AS used FROM usage_event WHERE tenant_id=? AND created_at>=?',
-      ctx.tenantId,
-      new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1).toISOString(),
-    );
-    return c.json(usageState(ctx.tenant.tier ?? 'core', total?.used ?? 0));
+    authorize(c.get('tenant'), 'dashboard.read');
+    return c.json(await usageSummary(c.env, c.get('tenant')));
   });
   app.get(prefix + '/audit', async (c) => {
     const ctx = c.get('tenant');

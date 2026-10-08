@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "assumed": true,
+  "actorMinute": {
+    "max": 60,
+    "windowSeconds": 60
+  },
+  "actorDay": {
+    "max": 1000,
+    "windowSeconds": 86400
+  },
+  "tenantDay": {
+    "max": 3000,
+    "windowSeconds": 86400
+  },
+  "tenantDraftHour": {
+    "max": 10,
+    "windowSeconds": 3600
+  },
+  "requestBytes": 65536,
+  "resultRows": 200
+}

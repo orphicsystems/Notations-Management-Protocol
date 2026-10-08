@@ -1,0 +1,93 @@
+{
+  "assumed": true,
+  "policies": [
+    {
+      "tier": "core",
+      "version": 1,
+      "allowance_credits": 90,
+      "overage_multiplier": 1.5,
+      "effective_from": "2026-10-08T00:00:00.000Z",
+      "capabilities": {
+        "dashboard": true,
+        "decision_queue": true,
+        "csv_connector": true,
+        "oauth_connectors": false,
+        "managed_operations": false,
+        "digest_and_letter_drafts": false,
+        "market_brief": false,
+        "presence_audit": false,
+        "creative_direction_workspace": false,
+        "founder_access": false,
+        "data_export": true,
+        "mcp_brief": false,
+        "mcp_client": false
+      }
+    },
+    {
+      "tier": "operator",
+      "version": 1,
+      "allowance_credits": 250,
+      "overage_multiplier": 1.5,
+      "effective_from": "2026-10-08T00:00:00.000Z",
+      "capabilities": {
+        "dashboard": true,
+        "decision_queue": true,
+        "csv_connector": true,
+        "oauth_connectors": true,
+        "managed_operations": true,
+        "digest_and_letter_drafts": true,
+        "market_brief": false,
+        "presence_audit": false,
+        "creative_direction_workspace": false,
+        "founder_access": false,
+        "data_export": true,
+        "mcp_brief": false,
+        "mcp_client": true
+      }
+    },
+    {
+      "tier": "command",
+      "version": 1,
+      "allowance_credits": 750,
+      "overage_multiplier": 1.5,
+      "effective_from": "2026-10-08T00:00:00.000Z",
+      "capabilities": {
+        "dashboard": true,
+        "decision_queue": true,
+        "csv_connector": true,
+        "oauth_connectors": true,
+        "managed_operations": true,
+        "digest_and_letter_drafts": true,
+        "market_brief": true,
+        "presence_audit": false,
+        "creative_direction_workspace": false,
+        "founder_access": false,
+        "data_export": true,
+        "mcp_brief": true,
+        "mcp_client": true
+      }
+    },
+    {
+      "tier": "partner",
+      "version": 1,
+      "allowance_credits": 1250,
+      "overage_multiplier": 1.5,
+      "effective_from": "2026-10-08T00:00:00.000Z",
+      "capabilities": {
+        "dashboard": true,
+        "decision_queue": true,
+        "csv_connector": true,
+        "oauth_connectors": true,
+        "managed_operations": true,
+        "digest_and_letter_drafts": true,
+        "market_brief": true,
+        "presence_audit": true,
+        "creative_direction_workspace": false,
+        "founder_access": true,
+        "data_export": true,
+        "mcp_brief": true,
+        "mcp_client": true
+      }
+    }
+  ]
+}

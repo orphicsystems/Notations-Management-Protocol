@@ -13,7 +13,7 @@ A tool layer that future agents (and today's console automations) must use: ever
 
 ## Scope
 **In:** `packages/tools` (registry, Zod schemas, `resolve → contextualize → annotate` pipeline, error codes, invocation log, meter `agent_actions` for tools that write or draft); v1 tool set (below); internal endpoint `POST /staff/tools/:name` and `POST /api/tools/:name` (role-checked); `packages/model-gateway` with mode `off`; prompt-injection test suite; ADR-0016.
-**Out:** any LLM integration or agent runtime (v2, after a privacy impact assessment); MCP exposure (v2); vector search tools (v2, flag `vectorize_enabled`).
+**Out:** any LLM integration or agent runtime (v2, after a privacy impact assessment); MCP exposure (moved to the MCP phase, M4: `MCP.md` and WO-025 onward; Client MCP only for tenants that clear the `MCP.md` §2.2 gates, which resolves the earlier conflict with Q-3 and `PREAMBLE.md` §5.5); vector search tools (v2, flag `vectorize_enabled`).
 
 ## Files and modules to create
 - `packages/tools/src/{registry.ts,define.ts,resolve.ts,contextualize.ts,annotate.ts,errors.ts,log.ts,index.ts}`

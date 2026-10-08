@@ -74,6 +74,8 @@ flowchart TB
     WC[workers/console - staff API + serves apps/console]
     WJ[workers/jobs - queue consumers, cron, Durable Objects]
     WB[workers/brief - Market Brief stages, hushline only]
+    WMB[workers/mcp-brief - Market Brief MCP, M4a, no tenant bindings]
+    WM[workers/mcp - Client MCP, M4b, gated]
   end
   subgraph Packages
     TDB[packages/tenant-db - ONLY storage access]
@@ -115,6 +117,8 @@ flowchart TB
   WC --> TDB
   WJ --> TDB
   WB --> TDB
+  WMB --> TDB
+  WM --> TDB
   TDB --> CTRL & AUDDB & TD & BRD & R2T & R2A & R2B & VEC & Q & DO
 ```
 
@@ -124,6 +128,8 @@ flowchart TB
 | `workers/console` | Staff routes under `/staff/*`; serves `apps/console` | Every request must carry a valid Cloudflare Access JWT plus a platform staff session |
 | `workers/jobs` | Queue consumer, Cron Triggers, Durable Object classes | Re-resolves tenant from the control-plane `job` row |
 | `workers/brief` | Market Brief stage consumers (intake, extract, score, assemble) | **Has no tenant D1, tenant R2 or tenant Vectorize bindings at all.** Structural guarantee that the public pipeline cannot read client data |
+| `workers/mcp-brief` (M4) | Market Brief MCP resource server (`MCP.md`) | **No tenant bindings**; control, audit and brief D1 (read-only) only; no vault, Dispatcher or `safeFetch` purpose |
+| `workers/mcp` (M4) | Client MCP resource server, thin adapter over `packages/tools` | Tenant D1 bindings generated like `api`; no vault, Dispatcher, tenant R2, Vectorize or `safeFetch` purpose; per-tenant flag `mcp_client_enabled` off by default |
 | `packages/tenant-db` | The only module that touches bindings. `tenantStore(ctx)`, `controlStore(ctx)`, `auditStore`, `briefStore` | CI fails if any other path references `env.*` storage bindings |
 | `packages/schema` | Zod schemas, enums, vocabularies, metric registry JSON (`packages/schema/metrics/*.json`), brand profiles, brief schema | Single source of truth for types |
 | `packages/net` | `safeFetch(purpose, url, init)` with per-purpose allowlists, SSRF guard, timeouts, Retry-After handling | Raw `fetch` is a lint error elsewhere |
@@ -148,7 +154,7 @@ flowchart TB
 
 D1 and Vectorize bindings are static per Worker script. Onboarding a tenant is therefore a **reviewed deploy**:
 1. Admin runs `infra/scripts/provision-tenant.ts` (creates D1, optional Vectorize index, wrapped data key, registry row, residency settings). Script prints the wrangler commands it runs; the Chairman or admin runs it, never the coder.
-2. `infra/scripts/gen-wrangler.ts` regenerates `wrangler.generated.jsonc` for `api`, `console` and `jobs` from the registry file `infra/tenants/<brand>.<env>.json` (opaque keys and resource IDs only).
+2. `infra/scripts/gen-wrangler.ts` regenerates `wrangler.generated.jsonc` for `api`, `console`, `jobs` and `mcp` (all with tenant bindings) and for `mcp-brief` (control, audit and brief bindings only, **no tenant bindings**; M4) from the registry file `infra/tenants/<brand>.<env>.json` (opaque keys and resource IDs only).
 3. Migrations run for the new database; deploy goes out with the new binding.
 A Worker supports roughly 5,000 D1 bindings, far above planned capacity. If that ceiling or redeploy cost ever bites, the alternative (runtime database selection) needs an ADR (see `OPEN-QUESTIONS.md` Q-10). **There is no shared-table fallback "for now".**
 
@@ -160,8 +166,9 @@ A Worker supports roughly 5,000 D1 bindings, far above planned capacity. If that
 | Staff request | Server-side staff session `active_tenant_id`, set by `POST /staff/session/tenant` after checking the role (Founder, admin with break-glass) or operator assignment, audited |
 | Queue consumer | Message carries only `job_id`; consumer reads the control-plane `job` row to get `tenant_id`, checks the tenant status, then builds the context |
 | Cron | Iterates the control-plane registry; enqueues jobs per tenant |
+| MCP request (M4) | The `mcp_grant` row referenced by the verified bearer token (audience-checked), fixed at OAuth consent by a client_owner with step-up; `contextFromMcpGrant` re-checks grant status, membership, tenant status, capability, flags and consents on every call. Market Brief MCP uses `briefContextFromGrant`, which opens no tenant store. See `MCP.md` §3, §5 |
 
-Routes never contain a tenant ID. If a request carries `tenant_id` (path, query, body or header) that differs from the session tenant, the handler ignores it, answers from the session tenant, and writes `tenant_mismatch` to the audit log. Resources from another tenant return 404.
+Routes never contain a tenant ID. If a request carries `tenant_id` (path, query, body or header) that differs from the session tenant, the handler ignores it, answers from the session tenant, and writes `tenant_mismatch` to the audit log. Resources from another tenant return 404. MCP tool arguments never carry a tenant: a tenant, workspace or client argument fails `INVALID_INPUT` and writes `tenant_mismatch`; IDs from another tenant return `UNKNOWN_ID` (`MCP.md` §7.6).
 
 ### 5.4 Residency
 
@@ -315,6 +322,8 @@ workers/
   console/                  Staff API; serves apps/console assets
   jobs/                     Queue consumers, crons, Durable Objects (AuditChain, SyncLock, Dispatcher)
   brief/                    Market Brief stage consumers (no tenant bindings)
+  mcp-brief/                Market Brief MCP (M4a; no tenant bindings)
+  mcp/                      Client MCP (M4b; gated per tenant)
 packages/
   schema/                   Zod schemas, enums, vocabularies, metrics/*.json, brands/*.json, brief schema
   tenant-db/                Sole storage access: tenantStore, controlStore, auditStore, briefStore
@@ -328,7 +337,10 @@ packages/
   metrics/                  registry loader, compute engine
   quality/                  checks, envelope builder
   decisions/                admission rules, grading, digest and letter drafts
-  tools/                    typed agent tool layer (resolve/contextualize/annotate)
+  tools/                    typed agent tool layer (resolve/contextualize/annotate); brief/ tool registry (M4)
+  mcp-core/                 MCP protocol adapter, toMcpTool, catalogue lock (M4)
+  mcp-auth/                 OAuth authorization server logic, bearer verify, scopes, gates (M4)
+  mcp-safety/               drop-by-default views, untrusted_text, labels (M4)
   model-gateway/            single model-call wrapper (off in v1)
   approvals/                approval requests, outbound drafts, dispatcher logic, standing permissions
   copy-lint/                banned words and claims linter
@@ -354,6 +366,7 @@ docs/
   data-location.md          disclosure source text (counsel review)
   assumptions.md            every ASSUMED value and where it lives
   metric-definitions.md     generated from the registry
+integrations/plugin/        optional assistant plugin bundle, unpublished (M4, WO-036)
 specs/                      this package
 tests/                      cross-cutting suites: isolation, outbound, secrets, copy, migrations
 ```
@@ -404,6 +417,8 @@ Workflow `ci.yml` on every pull request and push to `main`:
 | Request export / deletion | – | own (step-up) | – | yes | – |
 | Execute deletion | – | – | – | – | yes, after Founder approval |
 | Grant or withdraw consents | – | own | – | – (never on the client's behalf) | – |
+| Connect an AI assistant over MCP (create a grant) (M4) | – | own (step-up) | – | **approves each grant (step-up)**; revokes any | – |
+| Switch Client MCP on for a tenant (`mcp_client_enabled`) (M4) | – | – | – | yes (step-up; only when all `MCP.md` §2.2 gates are recorded) | – |
 | Run presence audit | – | request | assigned | yes | – |
 | Invite client users | – | own (viewer invites) | – | yes | – |
 | Provision tenant, rotate secrets, run migrations | – | – | – | approve | executes |
@@ -418,7 +433,7 @@ One person may hold several staff roles; approval checks look for the `founder` 
 - Rotation runbook: new KEK version, rewrap all DEKs, retire the old version.
 
 ### 12.4 Egress policy
-`safeFetch` purposes and allowlists: `connector:<provider>` (provider API and token hosts from the connector manifest), `presence:<tenant>` (the verified domain only), `dns` (DNS-over-HTTPS resolver), `brief:<source_id>` (allowlisted source hosts). A denylist test asserts that known messaging and email-sending hosts are unreachable in v1.
+`safeFetch` purposes and allowlists: `connector:<provider>` (provider API and token hosts from the connector manifest), `presence:<tenant>` (the verified domain only), `dns` (DNS-over-HTTPS resolver), `brief:<source_id>` (allowlisted source hosts). A denylist test asserts that known messaging and email-sending hosts are unreachable in v1. The MCP workers (M4) have **no** `safeFetch` purpose at all, and MCP tokens are never passed through to any service.
 
 ## 13. Data-location disclosure (required)
 
@@ -428,6 +443,7 @@ Before any real data is loaded for a tenant, the client owner must view and acce
 - data may be accessible to courts, law enforcement and national-security authorities of the countries where it is processed or stored;
 - search indexes are treated as global;
 - subprocessors list link; Quebec clients: a privacy impact assessment is completed before data is loaded.
+- **MCP and outside AI (M4; wording version bump):** if the client connects an AI assistant through Client MCP, the data that assistant reads leaves our control and is processed by the client's chosen vendor, possibly outside Canada and Quebec, under the client's own terms with that vendor; our duties stop at the MCP boundary; we log which fields and how many rows were returned. Client MCP needs this version accepted **plus** the separate `client_ai_connection` opt-in (`MCP.md` §2.2, §12).
 The API refuses connector creation and uploads for a tenant without this record.
 
 ## 14. Threat model summary (STRIDE)
@@ -447,6 +463,8 @@ The API refuses connector creation and uploads for a tenant without this record.
 | CSV/formula injection in exports | Cell starting with `=` | Export escapes leading `= + - @` | WO-015 |
 | XSS | Rendered report markdown | Sanitised rendering; strict CSP | WO-011, WO-014 |
 | Supply chain | Malicious or copyleft dependency | Lockfile; licence check; minimal dependencies | WO-001 |
+| Token misuse (M4) | Brief token replayed at Client MCP; stolen access token; refresh reuse | Audience check per request; 10-minute opaque hashed tokens; rotation with reuse detection; grant re-read per call | WO-027, WO-037 |
+| Disclosure via assistant (M4) | Hijacked assistant reads PII or another tenant; scrapes the brief; differencing | Drop-by-default views; tenant from grant; `UNKNOWN_ID`; enum-only brief selectors; rate limits; draft-only write | WO-028, WO-029, WO-031, WO-034, WO-037 |
 
 ## 15. ADR list
 
@@ -474,3 +492,9 @@ The coder writes each ADR in `docs/adr/` during the work order shown, using `doc
 | 0018 | Collection gate as code (RFC 9309, no bypass) | WO-013 |
 | 0019 | Market Brief worker has no tenant bindings; deterministic extraction in v1 | WO-022 |
 | 0020 | Export format (ZIP of JSON Lines and CSV with manifest) and deletion cascade | WO-015 |
+| 0021 | Shared tool limiter in `invokeTool`; tool channels and outcomes | WO-025 |
+| 0022 | MCP transport (stateless Streamable HTTP), SDK, protocol revisions, separate `mcp` and `mcp-brief` workers | WO-026 |
+| 0023 | MCP authorization: our OAuth 2.1 server in control D1 (no KV), audience-bound opaque tokens, lifetimes mirroring sessions | WO-027 |
+| 0024 | MCP output safety: drop-by-default views, `untrusted_text`, labels, catalogue lock | WO-028 |
+| 0025 | Client MCP gates and the single outside-AI exception | WO-033 |
+| 0026 | Ontology publication (static hashed JSON, then stdio) | WO-038 |
