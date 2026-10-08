@@ -10,7 +10,9 @@ Status: DRAFT, Oct 8 2026 (ET). Milestones are gated by outcomes, not dates. Tic
 | **M1 First paid review deliverable** | A prospect in `review` status: CSV upload of business data, money number with freshness and completeness, presence audit of their own site, a review report approved by the Founder and released in the portal, export and deletion working, staging and production deployable | WO-007 to WO-016 | Q-7, Q-9, Q-11, Q-13, Q-22, Q-24, Q-32 (and the launch checklist blockers before real data) |
 | **M2 First managed client live** | An Operator-tier client: OAuth connectors syncing read-only, decision queue graded on five levels, weekly digest and monthly letter drafts approved and released manually, typed tools, usage metering and entitlements, full console | WO-017 to WO-021, plus the first real provider work order (WO-017R, written after Q-4) | Q-1, Q-4, Q-5, Q-6, Q-8, Q-23, Q-25, Q-27, Q-34 |
 | **M3 Market Brief** | First niche brief released; Command (and Partner) can be offered in that niche | WO-022 | Q-16, Q-28 |
-| **v2 backlog** | Aggregate opt-in export to Notation Systems; messaging channels behind the gate; deferred items below | WO-023, WO-024 | Q-2, Q-3, Q-14, Q-15, Q-26 |
+| **M4a Market Brief MCP** (MCP phase; starts only after M3 is merged and verified) | Licensed Command and Partner tenants read Founder-released brief versions from their own assistant over MCP; separate worker with no tenant bindings; OAuth grants approved by the Founder; metered, rate-limited, audited | WO-025 to WO-032, WO-036 part A, WO-037 part A | Q-39, Q-43, Q-45, Q-46, Q-48 |
+| **M4b Client MCP** (gated per tenant) | An enabled tenant's own assistant reads minimised metrics and decisions and can create drafts for Founder approval; per-tenant flag `mcp_client_enabled` off by default | WO-033 to WO-035, WO-036 part B, WO-037 part B | **Q-38 (blocks any enablement)**, Q-35, Q-40, Q-41, Q-42, Q-44, Q-34 |
+| **v2 backlog** | Aggregate opt-in export to Notation Systems; messaging channels behind the gate; Ontology MCP; deferred items below | WO-023, WO-024, WO-038 | Q-2, Q-3, Q-14, Q-15, Q-26, Q-47 |
 
 ## Work-order list
 
@@ -41,6 +43,20 @@ Status: DRAFT, Oct 8 2026 (ET). Milestones are gated by outcomes, not dates. Tic
 | WO-022 | Market Brief pipeline v1 | v1, required before selling Command/Partner | M3 | 012, 013, 020, 021 |
 | WO-023 | Aggregate opt-in export to Notation Systems | v2 | post-M3 | 009, 012, 015, 020 |
 | WO-024 | Messaging channels behind the approval gate | v2 | post-M3 | 012, 016 |
+| WO-025 | Shared tool-layer hardening and MCP prerequisites | MCP phase | M4a | M3 exit; 005, 019, 020 |
+| WO-026 | MCP server foundation and contract tests | MCP phase | M4a | 025, 016 |
+| WO-027 | MCP authorization: OAuth 2.1, grants, scopes, tenant binding, revocation | MCP phase | M4a | 026, 004, 012, 021 |
+| WO-028 | MCP output safety and prompt-injection defences | MCP phase | M4a | 026 (parallel with 027) |
+| WO-029 | MCP metering, rate limits, entitlements and brief licences | MCP phase | M4a | 025, 027, 020 |
+| WO-030 | MCP audit and observability | MCP phase | M4a | 026, 027, 005 |
+| WO-031 | Market Brief MCP (built first) | MCP phase | M4a | 022, 026-030 |
+| WO-032 | MCP staging, runbooks, readiness and rollback | MCP phase | M4a | 031, 016 |
+| WO-033 | Client MCP enablement gates, outside-AI disclosure and opt-in | MCP phase | M4b | 027, 029, 030, 032; M4a launched |
+| WO-034 | Client MCP read tools | MCP phase | M4b | 033, 028, 025 |
+| WO-035 | Client MCP draft-only write through the approval gate | MCP phase | M4b | 034, 012 |
+| WO-036 | MCP onboarding docs and connection guide (A: Brief; B: Client) | MCP phase | M4a / M4b | A: 031, 032; B: 035 |
+| WO-037 | MCP security review and red-team pack, launch gate (A: Brief; B: Client) | MCP phase | M4a / M4b | A: 032; B: 035 |
+| WO-038 | Ontology MCP (static hashed JSON, then stdio) | v2 | after M4b | 026, 028; Q-47 |
 
 ## Dependency graph
 
@@ -74,6 +90,34 @@ flowchart LR
   W13 --> W22
 ```
 
+M4 (MCP phase) dependency graph; starts only after M3 exit:
+
+```mermaid
+flowchart LR
+  M3[M3 exit verified] --> W25[025 tool hardening]
+  W25 --> W26[026 MCP foundation]
+  W26 --> W27[027 OAuth grants]
+  W26 --> W28[028 output safety]
+  W27 --> W29[029 metering + licences]
+  W27 --> W30[030 audit]
+  W28 --> W31[031 Market Brief MCP]
+  W29 --> W31
+  W30 --> W31
+  W31 --> W32[032 staging + runbooks]
+  W32 --> W36A[036A Brief guide]
+  W32 --> W37A[037A Brief red team]
+  W37A --> M4A{{M4a launch}}
+  W36A --> M4A
+  M4A --> W33[033 Client MCP gates]
+  W33 --> W34[034 Client read tools]
+  W34 --> W35[035 draft tool]
+  W35 --> W36B[036B Client guide]
+  W35 --> W37B[037B Client red team]
+  W36B --> M4B{{M4b launch; per-tenant enable after Q-38 + gates}}
+  W37B --> M4B
+  M4B -.-> W38[038 Ontology MCP, v2]
+```
+
 ## Exit criteria per milestone
 
 **M0 Foundation**
@@ -93,5 +137,13 @@ flowchart LR
 **M3 Market Brief**
 - One niche: sources vetted with terms recorded; release approved with human sample; visible only to entitled tenants in that niche.
 
+**M4a Market Brief MCP** (full list in `MCP.md` §14)
+- Brief red-team pack green: zero tenant data reachable, zero unlicensed-niche reads, zero excerpts, label on every result, wrong-audience tokens rejected.
+- The Founder approves the Brief catalogue lock; source terms re-reviewed for licensee redistribution; readiness check passes; the Chairman switches `mcp_brief_enabled` on.
+
+**M4b Client MCP** (full list in `MCP.md` §14)
+- Client red-team pack green (zero cross-tenant reads, zero sends or approvals by MCP actors, zero customer personal data or canaries out, 0 of 200 invented IDs accepted); external penetration test of OAuth and MCP done (Q-34); DPA clause, opt-in wording and disclosure approved by counsel; two assistant vendors connected end to end on staging with a synthetic tenant.
+- Then, tenant by tenant, only after the Chairman's ruling (Q-38), a privacy impact assessment, the updated disclosure and the client's written opt-in: the Founder switches `mcp_client_enabled` on.
+
 ## Deferred to v2 (from member reviews and Counsel)
-Workers for Platforms or per-tenant Worker isolation; customer-managed keys; external anchoring of audit hashes; client sub-roles and SSO; anomaly detection and sequential testing; external penetration test (recommended before M2; see Q-34); per-record crypto-shredding of customer fields; Cloudflare Data Localization Suite; differential privacy; self-serve portal for end customers; webhook sync; translation and model summarisation in the Brief; any hosted model on client data (after a privacy impact assessment); FX conversion; learned score weights; automatic ownership-group discovery; tuning grades against operator outcomes; cross-client benchmarks; Market Brief licence for Core; information-value and MDL feature scoring for the Brief; self-serve tier changes and overage purchase; French interface; content-addressed verifiable per-tenant history; EU-jurisdiction tenants; creative direction workspace; social-account presence audits; JavaScript rendering for audits.
+Workers for Platforms or per-tenant Worker isolation; customer-managed keys; external anchoring of audit hashes; client sub-roles and SSO; anomaly detection and sequential testing; external penetration test (recommended before M2; see Q-34); per-record crypto-shredding of customer fields; Cloudflare Data Localization Suite; differential privacy; self-serve portal for end customers; webhook sync; translation and model summarisation in the Brief; any hosted model on client data (after a privacy impact assessment); FX conversion; learned score weights; automatic ownership-group discovery; tuning grades against operator outcomes; cross-client benchmarks; Market Brief licence for Core; information-value and MDL feature scoring for the Brief; self-serve tier changes and overage purchase; French interface; content-addressed verifiable per-tenant history; EU-jurisdiction tenants; creative direction workspace; social-account presence audits; JavaScript rendering for audits. MCP phase deferrals: Ontology MCP (WO-038); standalone Market Brief licences for non-tenants; Client ID Metadata Documents and any dynamic client registration; staff MCP; MCP resources, prompts, sampling and elicitation; presence findings, reports and draft listing over MCP; customer-personal-data scope; viewer grants; creator-brand MCP; vector search over MCP; brief release watermarks.

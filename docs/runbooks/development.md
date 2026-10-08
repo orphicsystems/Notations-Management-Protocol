@@ -22,7 +22,7 @@ Local mode uses actual Wrangler D1 and R2 emulation. It is not a deployed Cloudf
 
 ## Verification
 
-Run `pnpm verify`. For browser checks, first install Chromium with `pnpm exec playwright install chromium`, then run `pnpm test:browser`. The browser command generates local secrets, seeds local D1, starts its development servers, and exercises both synthetic previews and the real local passkey/CSV flow. Its WebAuthn credential is virtual and exists only within the browser test.
+Run `pnpm verify`. For browser checks, first install Chromium with `pnpm exec playwright install chromium`, then run `pnpm test:browser`. The browser command generates local secrets, seeds local D1, starts its development servers, and exercises both synthetic previews and the real local passkey/CSV/tool flow. The local API also hosts the Durable Object limiter; no separate jobs process is needed for local testing. Its WebAuthn credential is virtual and exists only within the browser test.
 
 Run `pnpm readiness:check` to see unresolved production requirements; it is expected to exit nonzero at this stage.
 

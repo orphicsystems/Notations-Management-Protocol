@@ -1,0 +1,25 @@
+{
+  "name": "hushline-runtime-tests",
+  "main": "../../workers/api/src/local.ts",
+  "compatibility_date": "2026-08-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "BRAND": "hushline",
+    "ENVIRONMENT": "local",
+    "APP_ORIGIN": "https://app.example.test",
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "class_name": "RateLimiter",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RateLimiter"],
+    },
+  ],
+}

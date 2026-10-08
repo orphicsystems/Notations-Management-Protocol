@@ -5,7 +5,14 @@ it('applies all targets to fresh databases', async () => {
   for (const target of ['control', 'tenant', 'audit', 'brief']) {
     const db = new DatabaseSync(':memory:');
     try {
-      expect((await applyMigrations(db, target)).applied).toEqual(['0001_init.sql']);
+      expect((await applyMigrations(db, target)).applied).toEqual(
+        {
+          control: ['0001_init.sql', '0002_mcp_flags.sql', '0003_tier_policy.sql'],
+          tenant: ['0001_init.sql', '0002_tool_contract.sql'],
+          audit: ['0001_init.sql'],
+          brief: ['0001_init.sql'],
+        }[target],
+      );
     } finally {
       db.close();
     }

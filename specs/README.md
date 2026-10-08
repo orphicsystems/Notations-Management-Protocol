@@ -14,8 +14,9 @@ The platform runs Hushline Management's done-for-you operations for independent 
 | `PREAMBLE.md` | Standing instructions pasted at the top of **every** coder session | Every session, first |
 | `ARCHITECTURE.md` | System context, components, isolation model, data flows, environments, repo layout, CI, security, threat model, ADR list | Every session (paste the sections the work order cites) |
 | `DATA-MODEL.md` | Entities, fields, keys, data classes, evidence tags, retention, versioning, migrations | Every session that touches storage |
-| `work-orders/WO-000` … `WO-024` | One unit of work per file, in build order | One per session |
-| `ROADMAP.md` | Milestones M0 to M3 mapped to work orders | The person driving the coder |
+| `MCP.md` | MCP phase (M4): Market Brief MCP, Client MCP and later Ontology MCP; architecture, auth, catalogue, safety, metering, privacy, launch criteria | Sessions for WO-025 onward |
+| `work-orders/WO-000` … `WO-038` | One unit of work per file, in build order (WO-023, WO-024 and WO-038 are v2 backlog) | One per session |
+| `ROADMAP.md` | Milestones M0 to M4 mapped to work orders | The person driving the coder |
 | `OPEN-QUESTIONS.md` | Decisions still needed from the Chairman, members or counsel | The Chairman |
 
 ## Read order (for a person)
@@ -25,7 +26,15 @@ The platform runs Hushline Management's done-for-you operations for independent 
 3. `OPEN-QUESTIONS.md` (decide the items marked "blocks M1" before WO-007)
 4. `PREAMBLE.md`
 5. `ARCHITECTURE.md`, then `DATA-MODEL.md`
-6. The work orders, in number order
+6. The work orders WO-000 to WO-022, in number order
+7. `MCP.md`, then WO-025 to WO-037 (only once M3 is done, see below); WO-023, WO-024 and WO-038 stay in the v2 backlog
+
+## MCP phase (M4)
+
+**The MCP phase starts only after the M3 work orders (WO-000 to WO-022) are merged and verified against the M3 exit criteria in `ROADMAP.md`.** Do not hand the coder WO-025 or later before then. Within the phase:
+- **M4a, the Market Brief MCP, is built first.** It covers public and aggregated data only, runs on a separate worker with no tenant bindings, and needs WO-025 to WO-032 plus part A of WO-036 and WO-037.
+- **M4b, Client MCP** (WO-033 to WO-035, plus part B of WO-036 and WO-037), is built behind the per-tenant flag `mcp_client_enabled`, which is off by default. Building and merging it is allowed. Switching it on for any tenant requires the Chairman's ruling (Q-38), a privacy impact assessment, the updated data-location and outside-AI disclosure, and that client's written opt-in recorded as a consent record (`MCP.md` §2.2).
+- When pasting context for an MCP work order, include the `MCP.md` sections it cites as well as `PREAMBLE.md`.
 
 ## How to run a coder session
 
@@ -59,10 +68,10 @@ A work order is done only when all of these are true:
 
 - Send, post or publish anything to anyone (email, SMS, WhatsApp, Telegram, social posts, webhooks to third parties). v1 has **no** send adapters. Outbound content is drafted, approved by the Founder in the console, then released manually by a person.
 - Write to a client's external system (CRM, payments, calendar, social account). Connectors are read-only in v1.
-- Take a tenant ID from a URL path, query string, header or request body. The tenant comes only from the server-side session (or, for queue jobs, from the control-plane job record).
+- Take a tenant ID from a URL path, query string, header, request body or MCP tool argument. The tenant comes only from the server-side session, from the control-plane job record for queue jobs, or from the `mcp_grant` row bound at OAuth consent for MCP calls. Never pass a client's token through to any other service, and never add a generic query, SQL or fetch tool.
 - Put two tenants' data in one D1 database, one Vectorize index, or one R2 prefix, or filter a shared store by a `tenant_id` column as the isolation boundary.
 - Scrape profiles, harvest email addresses or phone numbers, ignore robots.txt, bypass a CAPTCHA, login or paywall, or crawl any site other than one the client has verified it owns.
-- Send client data to any hosted model or outside AI service. v1 model mode is `off`.
+- Send client data to any hosted model or outside AI service, except through Client MCP for a tenant that has cleared every gate in `MCP.md` §2.2 (Chairman's ruling, privacy impact assessment, updated disclosure, the client's written opt-in consent). Our own model mode stays `off`.
 - Commit secrets, `.env` files, `.dev.vars`, tokens, keys, real data, CSV or spreadsheet files.
 - Create cloud accounts, buy plans, add paid services, or run commands against a real Cloudflare account. Provisioning scripts are written by the coder and run by the Chairman.
 - Use any banned word in client-facing copy (see `PREAMBLE.md` section 6).
@@ -86,3 +95,4 @@ The coder lists open questions in its report instead of guessing on anything in 
 - Counsel files: segment value map, corpus insights (Hushline sections), Cloudflare cost and data-location notes (Oct 8 2026)
 - Member reviews in `counsel/hms_spec_reviews/`: data-product-manager, database-architect, data-privacy-officer, data-quality-analyst, lead-engineer, cybersecurity-specialist, data-pipeline-engineer
 - Counsel rulings of Oct 8 2026 (evidence tags, completeness definition, versioned metric definitions, decision-queue rule, synthetic JSON fixtures, ASSUMED privacy defaults, data-location disclosure)
+- MCP phase: Counsel's MCP brief and the five MCP member reviews (MCP technologist, cybersecurity specialist, data privacy officer, data product manager, lead engineer), plus Counsel's MCP rulings of Oct 8 2026 (Market Brief MCP first; Client MCP behind a gated per-tenant flag; capability-based tier gating; tenant bound in the token; distinct brief and pooling thresholds; ceiling behaviour; vendor setup verified at build time)

@@ -49,5 +49,25 @@ test('local passkey enrollment, login, disclosure, CSV upload and metric read wo
     .click();
   await expect(page.locator('.money-value')).toHaveText('$1,234');
   await expect(page.locator('.sidebar > .brand')).toBeInViewport();
+  const csrf = (await context.cookies()).find((c) => c.name === '__Host-hl_csrf')!;
+  const headers = { origin: 'http://localhost:5173', 'x-csrf-token': csrf.value };
+  const money = await page.request.post('/api/tools/getMoneyNumber', { headers, data: {} });
+  expect(money.status()).toBe(200);
+  expect(await money.json()).toMatchObject({
+    ok: true,
+    data: { metric: { value: 123400, status: 'OK' } },
+  });
+  const forged = await page.request.post('/api/tools/getMoneyNumber', {
+    headers,
+    data: { tenant_id: 'ten_demo_b' },
+  });
+  expect(forged.status()).toBe(422);
+  const unknown = await page.request.post('/api/tools/explainDecision', {
+    headers,
+    data: { decision_id: 'dec_synthetic_missing' },
+  });
+  expect(unknown.status()).toBe(404);
+  expect(await unknown.json()).toMatchObject({ code: 'UNKNOWN_ID' });
+  await expect(page.getByRole('button', { name: /Refresh/ })).toBeEnabled();
   await page.screenshot({ path: 'docs/screenshots/portal-local-d1.png', fullPage: true });
 });

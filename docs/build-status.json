@@ -1,13 +1,16 @@
 {
   "productionReady": false,
   "remaining": [
-    "Complete the durable job runner and serialization of cross-database workflows",
+    "Complete the durable job runner and reconciliation of cross-database workflows",
     "Complete staff bootstrap, passkey step-up, TOTP recovery and tenant switching",
-    "Complete the full 19-metric formula registry, timezone windows, reconciliation and persisted history",
+    "Complete the full 19-metric formula registry, timezone metric windows, reconciliation and persisted history",
     "Wire deterministic decisions to recompute jobs and notifications",
     "Complete report approval/release, lifecycle export/download/deletion and retention jobs",
-    "Implement ownership-verified presence crawling, fake OAuth flow and typed tools",
+    "Implement ownership-verified presence crawling and fake OAuth flow",
     "Complete console administration and the isolated Market Brief pipeline",
-    "Review disclosure wording, production configuration and external security validation"
+    "Finish and verify M0–M3 prerequisites before introducing MCP services",
+    "Implement and test MCP OAuth, isolated adapters, external output safety, consent gates and red-team suites",
+    "Review disclosure wording, production configuration and external security validation",
+    "Resolve the hosted GitHub Actions failure before any work-order completion claim"
   ]
 }

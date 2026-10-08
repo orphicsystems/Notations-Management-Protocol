@@ -1,6 +1,7 @@
 import { AppError, assert, newId, nowIso, sha256 } from '../../core/src/index';
 import { decrypt, encrypt, importKey, unwrapDek } from '../../vault/src/index';
 import type { Role } from '../../schema/src/index';
+import type { LimitRule, RateLimitBinding } from './rate-limit';
 export interface Env {
   BRAND: 'hushline' | 'creator';
   ENVIRONMENT: 'local' | 'staging' | 'production';
@@ -116,6 +117,30 @@ export async function contextFromSession(
   });
   environments.set(ctx, env);
   return ctx;
+}
+export function environmentFromContext(ctx: TenantContext): Env {
+  const env = environments.get(ctx);
+  assert(env && ctx[seal], 'INVALID_CONTEXT', 401);
+  return env;
+}
+export async function consumeToolLimits(ctx: TenantContext, rules: LimitRule[]) {
+  const env = environmentFromContext(ctx),
+    binding = env.RATE_LIMITER as RateLimitBinding | undefined;
+  assert(binding && typeof binding.getByName === 'function', 'LIMITER_UNAVAILABLE', 503);
+  return binding.getByName(await sha256(env.BRAND + ':' + ctx.tenantId)).consume(rules);
+}
+export async function featureEnabled(env: Env, key: string, tenantId?: string) {
+  const row = tenantId
+    ? await controlStore(env).first<{ value_json: string }>(
+        'SELECT value_json FROM tenant_feature_flag WHERE tenant_id=? AND key=?',
+        tenantId,
+        key,
+      )
+    : await controlStore(env).first<{ value_json: string }>(
+        'SELECT value_json FROM feature_flag WHERE key=?',
+        key,
+      );
+  return row?.value_json === 'true';
 }
 export type TenantSql = string & { readonly __tenantSql: true };
 export function tsql(parts: TemplateStringsArray): TenantSql {
@@ -236,6 +261,16 @@ export function auditStore(env: Env) {
         .bind(...values)
         .run(),
   };
+}
+export async function releasedBriefExists(env: Env, nicheId: string): Promise<boolean> {
+  if (env.BRAND !== 'hushline' || !env.BRIEF_DB) return false;
+  return Boolean(
+    await env.BRIEF_DB.prepare(
+      "SELECT id FROM brief WHERE niche_id=? AND status='released' AND released_at IS NOT NULL LIMIT 1",
+    )
+      .bind(nicheId)
+      .first(),
+  );
 }
 export function briefStore(env: Env) {
   assert(env.BRIEF_DB, 'FEATURE_DISABLED', 409);

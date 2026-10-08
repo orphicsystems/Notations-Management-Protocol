@@ -1,6 +1,6 @@
 {
   "name": "hushline-api-local",
-  "main": "src/index.ts",
+  "main": "src/local.ts",
   "compatibility_date": "2026-10-08",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
@@ -35,6 +35,8 @@
       "migrations_dir": "../../infra/migrations/tenant",
     },
   ],
+  "durable_objects": { "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }] },
+  "migrations": [{ "tag": "tool-limiter-v1", "new_sqlite_classes": ["RateLimiter"] }],
   "r2_buckets": [
     {
       "binding": "TENANT_R2",

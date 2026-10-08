@@ -21,7 +21,7 @@ export function bindingViolations(file: string, text: string): string[] {
     return [];
   const failures: string[] = [];
   if (
-    /\b(?:env|bindings)\s*(?:\.\s*(?:CONTROL_DB|AUDIT_DB|BRIEF_DB|TENANT_R2\w*|TDB_\w*|VEC_\w*)|\[\s*['"](?:CONTROL_DB|AUDIT_DB|BRIEF_DB|TENANT_R2\w*|TDB_\w*|VEC_\w*)['"]\s*\])/g.test(
+    /\b(?:env|bindings)\s*(?:\.\s*(?:RATE_LIMITER|CONTROL_DB|AUDIT_DB|BRIEF_DB|TENANT_R2\w*|TDB_\w*|VEC_\w*)|\[\s*['"](?:RATE_LIMITER|CONTROL_DB|AUDIT_DB|BRIEF_DB|TENANT_R2\w*|TDB_\w*|VEC_\w*)['"]\s*\])/g.test(
       text,
     )
   )

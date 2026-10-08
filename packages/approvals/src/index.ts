@@ -51,7 +51,16 @@ async function loadDraft(ctx: TenantContext, id: string) {
   assert(d, 'NOT_FOUND', 404);
   return d;
 }
-export async function createDraft(env: Env, ctx: TenantContext, input: DraftInput) {
+export async function createDraft(
+  env: Env,
+  ctx: TenantContext,
+  input: DraftInput,
+  createdByKind: 'client' | 'operator' | 'founder' | 'agent_tool' = ctx.actor.kind === 'client'
+    ? 'client'
+    : ctx.actor.roles.includes('founder')
+      ? 'founder'
+      : 'operator',
+) {
   authorize(ctx, 'draft.create');
   const data = draftInput.parse(input),
     id = newId('drf'),
@@ -59,7 +68,7 @@ export async function createDraft(env: Env, ctx: TenantContext, input: DraftInpu
     now = nowIso();
   await recordAudit(env, ctx, 'draft.create_requested', id, { content_hash: hash });
   await tenantStore(ctx).run(
-    tsql`INSERT INTO outbound_draft(id,tenant_id,channel,recipient_label,subject,body,template_version_hash,content_sha256,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+    tsql`INSERT INTO outbound_draft(id,tenant_id,channel,recipient_label,subject,body,template_version_hash,content_sha256,status,created_by,created_at,updated_at,created_by_kind) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     id,
     ctx.tenantId,
     data.channel,
@@ -72,6 +81,7 @@ export async function createDraft(env: Env, ctx: TenantContext, input: DraftInpu
     ctx.actor.user_id,
     now,
     now,
+    createdByKind,
   );
   await recordAudit(env, ctx, 'draft.created', id, { content_hash: hash });
   return { id };

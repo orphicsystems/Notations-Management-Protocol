@@ -6,6 +6,8 @@ A development implementation of the platform described in [the supplied specific
 
 ![Client portal preview](docs/screenshots/portal-desktop.png)
 
+The revised specification is imported. This continuation adds ten authenticated typed tools, shared durable rate limiting, runtime tier policies and disabled MCP flags. See [the tool contract](docs/tools.md) and [MCP phase status](docs/mcp-status.md).
+
 ## Run the interfaces
 
 Requires Node 24.14+ (24.x) and pnpm 11.25.
