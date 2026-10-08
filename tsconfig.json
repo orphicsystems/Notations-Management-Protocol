@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["node", "@cloudflare/workers-types", "vite/client"] },
+  "include": [
+    "packages/**/*.ts",
+    "packages/**/*.tsx",
+    "workers/**/*.ts",
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "scripts/**/*.ts",
+    "infra/**/*.ts",
+    "tests/**/*.ts",
+    "vitest*.ts"
+  ],
+  "exclude": ["**/node_modules", "**/dist"]
+}

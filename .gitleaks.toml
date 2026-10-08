@@ -1,0 +1,8 @@
+title = "Hushline secret checks"
+[extend]
+useDefault = true
+[[rules]]
+id = "hushline-worker-secret"
+description = "Literal Worker secret value"
+regex = '''(?:VAULT_KEK_V[0-9]+|SESSION_HMAC_KEY|CSRF_KEY)\s*[=:]\s*["']?([A-Za-z0-9+/]{40,}={0,2})'''
+secretGroup = 1

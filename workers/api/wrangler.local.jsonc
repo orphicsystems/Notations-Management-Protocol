@@ -1,0 +1,44 @@
+{
+  "name": "hushline-api-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "vars": {
+    "BRAND": "hushline",
+    "ENVIRONMENT": "local",
+    "APP_ORIGIN": "http://localhost:5173",
+  },
+  "d1_databases": [
+    {
+      "binding": "CONTROL_DB",
+      "database_name": "hushline-local-control_db",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "../../infra/migrations/control",
+    },
+    {
+      "binding": "AUDIT_DB",
+      "database_name": "hushline-local-audit_db",
+      "database_id": "00000000-0000-0000-0000-000000000002",
+      "migrations_dir": "../../infra/migrations/audit",
+    },
+    {
+      "binding": "TDB_A",
+      "database_name": "hushline-local-tdb_a",
+      "database_id": "00000000-0000-0000-0000-000000000003",
+      "migrations_dir": "../../infra/migrations/tenant",
+    },
+    {
+      "binding": "TDB_B",
+      "database_name": "hushline-local-tdb_b",
+      "database_id": "00000000-0000-0000-0000-000000000004",
+      "migrations_dir": "../../infra/migrations/tenant",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "TENANT_R2",
+      "bucket_name": "hushline-local-synthetic",
+    },
+  ],
+}

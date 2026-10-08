@@ -1,0 +1,13 @@
+{
+  "productionReady": false,
+  "remaining": [
+    "Complete the durable job runner and serialization of cross-database workflows",
+    "Complete staff bootstrap, passkey step-up, TOTP recovery and tenant switching",
+    "Complete the full 19-metric formula registry, timezone windows, reconciliation and persisted history",
+    "Wire deterministic decisions to recompute jobs and notifications",
+    "Complete report approval/release, lifecycle export/download/deletion and retention jobs",
+    "Implement ownership-verified presence crawling, fake OAuth flow and typed tools",
+    "Complete console administration and the isolated Market Brief pipeline",
+    "Review disclosure wording, production configuration and external security validation"
+  ]
+}

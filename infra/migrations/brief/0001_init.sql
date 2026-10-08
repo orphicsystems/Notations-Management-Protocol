@@ -1,0 +1,6 @@
+CREATE TABLE schema_version (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TEXT NOT NULL);
+CREATE TABLE niche (id TEXT PRIMARY KEY, name TEXT NOT NULL, config_json TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE brief_source (id TEXT PRIMARY KEY, niche_id TEXT NOT NULL, hostname TEXT NOT NULL, terms_url TEXT NOT NULL, terms_review_at TEXT NOT NULL, next_terms_review_at TEXT NOT NULL, reviewed_by TEXT NOT NULL, organisation_confirmed INTEGER NOT NULL CHECK(organisation_confirmed=1), owner_group TEXT NOT NULL, source_tier INTEGER NOT NULL, status TEXT NOT NULL);
+CREATE TABLE brief_item (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, niche_id TEXT NOT NULL, origin_group TEXT NOT NULL, topic TEXT NOT NULL, evidence TEXT NOT NULL, excerpt TEXT NOT NULL CHECK(length(excerpt)<=300), locked_entities_json TEXT NOT NULL, section TEXT NOT NULL, published_at TEXT NOT NULL, retrieved_at TEXT NOT NULL);
+CREATE TABLE brief (id TEXT PRIMARY KEY, niche_id TEXT NOT NULL, version INTEGER NOT NULL, status TEXT NOT NULL, release_json TEXT NOT NULL, content_sha256 TEXT NOT NULL, human_sample_json TEXT NOT NULL, approval_id TEXT, created_at TEXT NOT NULL, released_at TEXT, UNIQUE(niche_id,version));
+CREATE TABLE brief_refusal (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, reason_code TEXT NOT NULL, created_at TEXT NOT NULL);

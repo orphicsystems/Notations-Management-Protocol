@@ -1,0 +1,15 @@
+{
+  "id": "promo_spend_total",
+  "version": 1,
+  "name": "Promotion spending",
+  "plain_definition": "Recorded promotion spending in the selected period.",
+  "unit": "currency",
+  "owner_role": "operator",
+  "record_type": "promo_spend",
+  "kind": "sum",
+  "effective_from": "2026-10-08T00:00:00.000Z",
+  "effective_to": null,
+  "refresh_cadence_s": 3600,
+  "max_age_s": 7200,
+  "completeness_min": 0.95
+}

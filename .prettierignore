@@ -1,0 +1,7 @@
+specs/
+pnpm-lock.yaml
+dist/
+node_modules/
+.wrangler/
+packages/schema/metrics/*.json
+infra/migrations/

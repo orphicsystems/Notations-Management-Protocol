@@ -1,0 +1,10 @@
+{
+  "key": "creator",
+  "display_name_placeholder": "REPLACE_AT_PROVISIONING",
+  "app_domain_placeholder": "REPLACE_AT_PROVISIONING",
+  "theme": "sage",
+  "copy_set": "en",
+  "data_policy_profile": "business_numbers_only",
+  "pooling_allowed": false,
+  "market_brief_allowed": false
+}

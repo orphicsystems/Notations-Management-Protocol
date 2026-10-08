@@ -1,0 +1,10 @@
+{
+  "key": "hushline",
+  "display_name_placeholder": "Hushline Management",
+  "app_domain_placeholder": "REPLACE_AT_PROVISIONING",
+  "theme": "sage",
+  "copy_set": "en",
+  "data_policy_profile": "standard",
+  "pooling_allowed": false,
+  "market_brief_allowed": true
+}
